@@ -16,7 +16,9 @@ impl EventHandler for Handler {
         }
 
         // ゼロ幅スペースを送信し、透明な区切りを作る
-        let invisible_separator = "\u{200B}";
+        // let invisible_separator = "\u{200B}";
+        let invisible_separator = "ーーー";
+
 
         if let Err(why) = msg.channel_id.say(&ctx.http, invisible_separator).await {
             println!("メッセージ送信エラー: {:?}", why);
