@@ -1,31 +1,27 @@
-use serenity::all::{Context, EventHandler, GatewayIntents, Message, Ready};
 use serenity::async_trait;
-use serenity::Client;
+use serenity::model::channel::Message;
+use serenity::model::gateway::Ready;
+use serenity::prelude::*;
 use std::env;
 
-// Botのイベントを処理するための構造体
-pub struct Handler;
+struct Handler;
 
 #[async_trait]
 impl EventHandler for Handler {
-    // 1. メッセージを受信したときに発火するイベント
+    // メッセージを受信したときに発火するイベント
     async fn message(&self, ctx: Context, msg: Message) {
-        // 送信者がBot自身の場合は、無限ループを防ぐために処理を直ちに終了する
+        // 1. 送信者がBot自身、または他のBotの場合は無視（無限ループ防止）
         if msg.author.bot {
             return;
         }
 
-        // ゼロ幅スペースを送信し、透明な区切りを作る
-        // let invisible_separator = "\u{200B}";
-        let invisible_separator = "ーーー";
-
-
-        if let Err(why) = msg.channel_id.say(&ctx.http, invisible_separator).await {
+        // 2. 「ーーー」を送信する
+        if let Err(why) = msg.channel_id.say(&ctx.http, "ーーー").await {
             println!("メッセージ送信エラー: {:?}", why);
         }
     }
 
-    // 2. BotがDiscordに接続完了したときに発火するイベント（復元）
+    // BotがDiscordに接続完了したときに発火するイベント
     async fn ready(&self, _: Context, ready: Ready) {
         println!("{} として接続が完了しました！", ready.user.name);
     }
@@ -33,20 +29,23 @@ impl EventHandler for Handler {
 
 #[tokio::main]
 async fn main() {
-    // .envファイルから環境変数（トークン）を読み込む（復元）
-    dotenv::dotenv().ok();
-    let token = env::var("DISCORD_TOKEN").expect("トークンが見つかりません");
+    // .envファイルから環境変数を読み込む（失敗してもエラーで止めない）
+    let _ = dotenv::dotenv();
 
-    // Botに必要な権限（インテント）を設定
+    // トークンが取得できない場合はプログラムを終了させる
+    let token = env::var("DISCORD_TOKEN").expect("DISCORD_TOKENが設定されていません。環境変数または.envを確認してください。");
+
+    // メッセージ内容を読み取るための権限（インテント）を設定
     let intents = GatewayIntents::GUILD_MESSAGES | GatewayIntents::MESSAGE_CONTENT;
 
-    // クライアントの構築と起動
+    // クライアントの構築
     let mut client = Client::builder(&token, intents)
         .event_handler(Handler)
         .await
         .expect("クライアントの作成に失敗しました");
 
+    // Botの起動
     if let Err(why) = client.start().await {
-        println!("クライアントのエラー: {:?}", why);
+        println!("クライアント実行時エラー: {:?}", why);
     }
 }
